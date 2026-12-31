@@ -28,15 +28,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
+  String _cleanKey(String raw) {
+    var k = raw.trim();
+    k = k.replaceAll(RegExp(r'^(x-api-key|authorization)\s*:\s*', caseSensitive: false), '');
+    k = k.replaceAll(RegExp(r'^bearer\s+', caseSensitive: false), '');
+    k = k.replaceAll(RegExp(r'^api_key\s*=\s*', caseSensitive: false), '');
+    k = k.replaceAll(RegExp(r'''^["']|["']$'''), '');
+    k = k.replaceAll(RegExp(r'\s+'), '');
+    return k;
+  }
+
   Future<void> _saveQcKey(AppState state) async {
-    await state.saveQuickCommerceKey(_qcKeyController.text);
+    final clean = _cleanKey(_qcKeyController.text);
+    _qcKeyController.text = clean;
+    await state.saveQuickCommerceKey(clean);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          _qcKeyController.text.trim().isEmpty
+          clean.isEmpty
               ? 'Cleared QuickCommerceAPI key'
-              : 'Saved QuickCommerceAPI key — live prices & stock enabled!',
+              : 'Saved QuickCommerceAPI key — tap "Test Key" to verify credits!',
         ),
         behavior: SnackBarBehavior.floating,
       ),
@@ -44,7 +56,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _testQcKey(AppState state) async {
-    final key = _qcKeyController.text.trim();
+    final key = _cleanKey(_qcKeyController.text);
+    _qcKeyController.text = key;
     if (key.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -547,7 +560,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Version 1.3.0 · Pure Price & Stock Comparator for India\nSupports QuickCommerceAPI + SerpApi Google Shopping (IN) across Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Blinkit, Zepto, Swiggy Instamart, Flipkart Minutes, BigBasket Now, JioMart Quick & Amazon Fresh.',
+                    'Version 1.3.1 · Pure Price & Stock Comparator for India\nSupports QuickCommerceAPI + SerpApi Google Shopping (IN) across Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Blinkit, Zepto, Swiggy Instamart, Flipkart Minutes, BigBasket Now, JioMart Quick & Amazon Fresh.',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.4,

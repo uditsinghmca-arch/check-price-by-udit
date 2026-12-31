@@ -121,6 +121,40 @@ void main() {
       expect(otherOffer.inStock, isFalse);
       expect(otherOffer.availabilityBadgeText, 'Out of Stock');
     });
+
+    test('sanitizeApiKey cleans prefixes and testQuickCommerceKey uses free /v1/credits', () async {
+      final raw = '  X-API-Key: "qc_test_123\n"  ';
+      final service = PriceService(
+        client: MockClient((req) async {
+          expect(req.url.path, '/v1/credits');
+          if (req.headers['X-API-Key'] == 'qc_test_123') {
+            return http.Response(
+              jsonEncode({'summary': {'total_available': 98}}),
+              200,
+            );
+          }
+          return http.Response(
+            jsonEncode({'detail': 'Invalid API key'}),
+            401,
+          );
+        }),
+      );
+      expect(service.sanitizeApiKey(raw), 'qc_test_123');
+      final okRes = await service.testQuickCommerceKey(
+        raw,
+        IndianPinCodes.offlineLookup('160059'),
+      );
+      expect(okRes.$1, isTrue);
+      expect(okRes.$2, contains('98 credits'));
+
+      final badRes = await service.testQuickCommerceKey(
+        'wrong_key',
+        IndianPinCodes.offlineLookup('160059'),
+      );
+      expect(badRes.$1, isFalse);
+      expect(badRes.$2, contains('HTTP 401'));
+      expect(badRes.$2, contains('Invalid API key'));
+    });
   });
 
   group('Check Price by Udit widget flow', () {

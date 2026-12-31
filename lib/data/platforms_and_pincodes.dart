@@ -241,7 +241,7 @@ class StorePlatforms {
     baseDeliveryFee: 49,
     supportsTier2: true,
     supportsTier3: true,
-    quickCommerceApiName: 'AJIO',
+    quickCommerceApiName: 'Ajio',
   );
 
   static const StorePlatform tataCliq = StorePlatform(

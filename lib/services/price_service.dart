@@ -270,34 +270,59 @@ class PriceService {
     return body['error'] == null;
   }
 
+  /// Strips accidental whitespace, newlines, quotes, or header prefixes when
+  /// a user pastes an API key from a dashboard or cURL snippet.
+  String sanitizeApiKey(String raw) {
+    var k = raw.trim();
+    k = k.replaceAll(RegExp(r'^(x-api-key|authorization)\s*:\s*', caseSensitive: false), '');
+    k = k.replaceAll(RegExp(r'^bearer\s+', caseSensitive: false), '');
+    k = k.replaceAll(RegExp(r'^api_key\s*=\s*', caseSensitive: false), '');
+    k = k.replaceAll(RegExp(r'''^["']|["']$'''), '');
+    k = k.replaceAll(RegExp(r'\s+'), '');
+    return k;
+  }
+
   Future<(bool, String)> testQuickCommerceKey(
     String apiKey,
     PinCodeInfo pinInfo,
   ) async {
-    final key = apiKey.trim();
+    final key = sanitizeApiKey(apiKey);
     if (key.isEmpty) return (false, 'Key is empty');
-    final coords = IndianPinCodes.coordsForPin(pinInfo);
-    final uri = Uri.https('api.quickcommerceapi.com', '/v1/search', {
-      'q': 'milk',
-      'lat': coords.$1.toString(),
-      'lon': coords.$2.toString(),
-      'platform': 'BlinkIt',
-    });
+    final uri = Uri.https('api.quickcommerceapi.com', '/v1/credits');
     final res = await _client.get(
       uri,
       headers: {'X-API-Key': key, 'Accept': 'application/json'},
     ).timeout(const Duration(seconds: 10));
+
     if (res.statusCode == 200) {
       final body = jsonDecode(res.body) as Map<String, dynamic>;
-      final rem = body['credits_remaining'];
+      final summary = body['summary'] as Map<String, dynamic>?;
+      final rem = summary?['total_available'] ?? body['credits_remaining'];
       return (
         true,
         rem != null
-            ? 'Verified! $rem credits remaining.'
+            ? 'Verified! $rem credits available (0 credits used).'
             : 'QuickCommerceAPI key verified!',
       );
     }
-    return (false, 'HTTP ${res.statusCode}: Check API key or credits.');
+
+    String detail = '';
+    try {
+      final body = jsonDecode(res.body) as Map<String, dynamic>;
+      detail = (body['detail'] ?? body['message'] ?? body['error'] ?? '').toString().trim();
+    } catch (_) {}
+
+    if (res.statusCode == 401) {
+      final hint = detail.isNotEmpty ? ' ($detail)' : '';
+      return (
+        false,
+        'HTTP 401: Invalid QuickCommerceAPI key$hint. Copy only the key from quickcommerceapi.com Dashboard (not SerpApi).',
+      );
+    }
+    return (
+      false,
+      'HTTP ${res.statusCode}${detail.isNotEmpty ? ": $detail" : ": Check API key or credits."}',
+    );
   }
 
   List<StorePlatform> _selectQuickCommercePlatforms(String query) {
@@ -319,12 +344,13 @@ class PriceService {
       ];
     }
 
-    // Electronics, phones (e.g. Nord 6), fashion, appliances & general search:
+    // Note: Croma & RelianceDigital are item-only on QuickCommerceAPI (/v1/item),
+    // not /v1/search — use searchable marketplaces + quick-commerce apps here.
     return const [
       StorePlatforms.amazon,
       StorePlatforms.flipkart,
-      StorePlatforms.croma,
       StorePlatforms.blinkit,
+      StorePlatforms.zepto,
       StorePlatforms.flipkartMinutes,
     ];
   }
@@ -334,6 +360,7 @@ class PriceService {
     required PinCodeInfo pinInfo,
     required String apiKey,
   }) async {
+    final cleanKey = sanitizeApiKey(apiKey);
     final coords = IndianPinCodes.coordsForPin(pinInfo);
     final targets = _selectQuickCommercePlatforms(query);
     final offers = <PlatformOffer>[];
@@ -347,17 +374,18 @@ class PriceService {
         'q': query,
         'lat': coords.$1.toString(),
         'lon': coords.$2.toString(),
+        'pincode': pinInfo.pinCode,
         'platform': apiPlatform,
       });
 
       final res = await _client.get(
         uri,
-        headers: {'X-API-Key': apiKey, 'Accept': 'application/json'},
+        headers: {'X-API-Key': cleanKey, 'Accept': 'application/json'},
       ).timeout(const Duration(seconds: 12));
 
       if (res.statusCode != 200) {
         if (res.statusCode == 401 || res.statusCode == 403) {
-          throw Exception('Invalid API key (${res.statusCode})');
+          throw Exception('Invalid API key (HTTP ${res.statusCode})');
         }
         return;
       }
@@ -380,6 +408,10 @@ class PriceService {
           ? images.first?.toString()
           : null;
       final deeplink = (first['deeplink'] ?? first['url'] ?? '') as String;
+      final platformMeta = first['platform'] as Map<String, dynamic>?;
+      final apiSla = (platformMeta?['sla'] ?? first['eta'] ?? data?['eta'])
+          ?.toString()
+          .trim();
 
       bestTitle ??= name;
       thumbnail ??= imageUrl;
@@ -390,7 +422,6 @@ class PriceService {
           pinInfo: pinInfo,
           orderValue: price,
         );
-        final apiEta = (first['eta'] ?? data?['eta'])?.toString().trim();
         offers.add(
           PlatformOffer(
             platform: platform,
@@ -398,8 +429,8 @@ class PriceService {
             mrp: mrp < price ? price : mrp,
             deliveryFee: svc.deliveryFee.toDouble(),
             handlingFee: svc.handlingFee.toDouble(),
-            etaLabel: (apiEta != null && apiEta.isNotEmpty)
-                ? apiEta
+            etaLabel: (apiSla != null && apiSla.isNotEmpty)
+                ? apiSla
                 : (svc.isServiceable ? svc.etaLabel : 'Unavailable'),
             etaMinutes: svc.etaMinutes,
             url: deeplink.isNotEmpty
@@ -408,7 +439,7 @@ class PriceService {
             inStock: available,
             isServiceableAtPin: available || svc.isServiceable,
             rating: rating,
-            reviewCount: 0,
+            reviewCount: (first['rating_count'] as num?)?.toInt() ?? 0,
             offerNote: first['quantity']?.toString(),
             distanceKm: svc.isServiceable ? svc.distanceKm : null,
             isLivePrice: true,
@@ -434,7 +465,7 @@ class PriceService {
             inStock: available,
             isServiceableAtPin: true,
             rating: rating,
-            reviewCount: 0,
+            reviewCount: (first['rating_count'] as num?)?.toInt() ?? 0,
             offerNote: first['brand']?.toString(),
             isLivePrice: true,
             inventoryCount: inventory,
