@@ -547,7 +547,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Version 1.1.0 · Live Price & Quick-Delivery Comparator for India\nSupports QuickCommerceAPI + SerpApi Google Shopping (IN) across Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Blinkit, Zepto, Swiggy Instamart, Flipkart Minutes, BigBasket Now, JioMart Quick & Amazon Fresh.',
+                    'Version 1.2.0 · Pure Price & Stock Comparator for India\nSupports QuickCommerceAPI + SerpApi Google Shopping (IN) across Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Blinkit, Zepto, Swiggy Instamart, Flipkart Minutes, BigBasket Now, JioMart Quick & Amazon Fresh.',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.4,

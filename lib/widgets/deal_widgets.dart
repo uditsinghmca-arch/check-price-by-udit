@@ -242,7 +242,7 @@ class ProductSummaryCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              'Tap to launch live search across 14 Indian apps',
+                              'Tap to view PIN availability & live price setup',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -738,37 +738,65 @@ class OfferCard extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 10),
-              SizedBox(
+              const SizedBox(height: 8),
+              Container(
                 width: double.infinity,
-                child: available
-                    ? FilledButton.tonalIcon(
-                        onPressed: () => openStoreUrl(context, offer.url, offer.platform.name),
-                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                        label: Text(
-                          directSearchOnly
-                              ? 'Check Live Price on ${offer.platform.shortName}'
-                              : 'Open Deal on ${offer.platform.shortName}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      )
-                    : OutlinedButton.icon(
-                        onPressed: () => openStoreUrl(context, offer.url, offer.platform.name),
-                        icon: const Icon(Icons.search_rounded, size: 16),
-                        label: Text('Browse ${offer.platform.shortName} Anyway'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: !available
+                      ? (isDark ? const Color(0xFF2B1C1C) : AppColors.dangerSoft)
+                      : (directSearchOnly
+                          ? (isDark ? const Color(0xFF1F2B28) : AppColors.lightBg)
+                          : (isDark ? const Color(0xFF16312A) : AppColors.primarySoft)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      !available
+                          ? Icons.inventory_2_outlined
+                          : (directSearchOnly
+                              ? Icons.hourglass_bottom_rounded
+                              : Icons.verified_outlined),
+                      size: 15,
+                      color: !available
+                          ? AppColors.danger
+                          : (directSearchOnly
+                              ? (isDark ? AppColors.darkSubtext : AppColors.lightSubtext)
+                              : AppColors.primary),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        !available
+                            ? 'Stock: ${offer.availabilityBadgeText}'
+                            : (directSearchOnly
+                                ? 'Stock: ${offer.availabilityBadgeText}'
+                                : 'Stock: ${offer.availabilityBadgeText} · ${includeFees ? "Total" : "Listed"} ${formatInr(includeFees ? offer.effectivePrice : offer.price)}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: !available
+                              ? AppColors.danger
+                              : (directSearchOnly
+                                  ? (isDark ? AppColors.darkText : AppColors.lightText)
+                                  : (isDark ? const Color(0xFF69E2C4) : AppColors.primaryDark)),
                         ),
                       ),
+                    ),
+                    if (directSearchOnly)
+                      Text(
+                        'Price: API needed',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? AppColors.darkSubtext : AppColors.lightSubtext,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),

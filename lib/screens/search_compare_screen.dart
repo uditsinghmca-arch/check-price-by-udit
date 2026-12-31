@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/platforms_and_pincodes.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/deal_widgets.dart';
@@ -63,9 +62,6 @@ class _SearchCompareScreenState extends State<SearchCompareScreen> {
     final displayProducts = _quickOnly
         ? rawProducts.where((p) => p.bestQuickOffer != null).toList()
         : rawProducts;
-    final queryForLaunchers = (outcome?.resolvedQuery.isNotEmpty ?? false)
-        ? outcome!.resolvedQuery
-        : (_controller.text.trim().isNotEmpty ? _controller.text.trim() : 'iPhone 16');
 
     return SafeArea(
       bottom: false,
@@ -252,9 +248,8 @@ class _SearchCompareScreenState extends State<SearchCompareScreen> {
                         ),
                         const SizedBox(height: 16),
                       ],
-                      // Direct live search launcher across all 14 stores
                       Text(
-                        'Search "$queryForLaunchers" Live on Any Store',
+                        'Quick-Delivery Hub Availability (PIN ${state.pinCode.pinCode})',
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w800,
@@ -265,38 +260,35 @@ class _SearchCompareScreenState extends State<SearchCompareScreen> {
                         height: 44,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
-                          itemCount: StorePlatforms.all.length,
+                          itemCount: state.quickMatrix.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 8),
                           itemBuilder: (context, index) {
-                            final p = StorePlatforms.all[index];
+                            final item = state.quickMatrix[index];
                             return ActionChip(
                               avatar: PlatformBadge(
-                                platform: p,
+                                platform: item.platform,
                                 size: 22,
                                 showLightning: false,
                               ),
                               label: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(p.shortName),
-                                  if (p.isQuick) ...[
-                                    const SizedBox(width: 3),
-                                    const Icon(
-                                      Icons.bolt_rounded,
-                                      size: 13,
-                                      color: AppColors.quickAccent,
-                                    ),
-                                  ],
+                                  Text(
+                                    '${item.platform.shortName} · ${item.isServiceable ? item.etaLabel : "Off"}',
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    item.isServiceable
+                                        ? Icons.check_circle_rounded
+                                        : Icons.cancel_outlined,
+                                    size: 13,
+                                    color: item.isServiceable
+                                        ? AppColors.primary
+                                        : AppColors.danger,
+                                  ),
                                 ],
                               ),
-                              onPressed: () => openStoreUrl(
-                                context,
-                                p.buildSearchUrl(
-                                  queryForLaunchers,
-                                  pinCode: state.pinCode.pinCode,
-                                ),
-                                p.name,
-                              ),
+                              onPressed: () => showPinCodeSheet(context),
                             );
                           },
                         ),

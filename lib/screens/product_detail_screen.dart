@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/platforms_and_pincodes.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -156,11 +155,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         .cast<PriceAlert?>()
         .firstOrNull;
 
-    final listedPlatformIds = product.offers.map((o) => o.platform.id).toSet();
-    final extraPlatforms = StorePlatforms.all
-        .where((p) => !listedPlatformIds.contains(p.id))
-        .toList();
-
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -221,7 +215,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Text(
                     state.hasLiveApiKey
                         ? 'No live API match was returned for "${product.title}" at PIN ${state.pinCode.pinCode}. Try adding the brand name (e.g. "OnePlus ${product.title}").'
-                        : 'Right now you are seeing store links & PIN ${state.pinCode.pinCode} serviceability. Connect a free QuickCommerceAPI (100 credits) or SerpApi key in Settings to fetch real prices & exact stock counts right inside this app.',
+                        : 'Right now you are seeing PIN ${state.pinCode.pinCode} availability only. Connect a free QuickCommerceAPI (100 credits) or SerpApi key in Settings to show real ₹ prices & exact stock counts.',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.35,
@@ -372,46 +366,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   if (!isDirectOnly) ...[
                     const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _showAlertDialog(context, product),
-                            icon: Icon(
-                              existingAlert != null
-                                  ? Icons.notifications_active_rounded
-                                  : Icons.notifications_outlined,
-                              size: 18,
-                            ),
-                            label: Text(
-                              existingAlert != null
-                                  ? 'Alert ≤ ${formatInr(existingAlert.targetPrice)}'
-                                  : 'Set Price Alert',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showAlertDialog(context, product),
+                        icon: Icon(
+                          existingAlert != null
+                              ? Icons.notifications_active_rounded
+                              : Icons.notifications_outlined,
+                          size: 18,
                         ),
-                        const SizedBox(width: 8),
-                        if (bestPriceOffer != null)
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: () => openStoreUrl(
-                                context,
-                                bestPriceOffer.url,
-                                bestPriceOffer.platform.name,
-                              ),
-                              icon: const Icon(Icons.open_in_new_rounded, size: 17),
-                              label: Text(
-                                'Buy ${bestPriceOffer.platform.shortName}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ),
-                      ],
+                        label: Text(
+                          existingAlert != null
+                              ? 'Price Alert Active · Below ${formatInr(existingAlert.targetPrice)}'
+                              : 'Set Price Drop Alert',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
                     ),
                   ],
                 ],
@@ -527,7 +500,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           Row(
             children: [
               Text(
-                'Platform Offers (${sortedOffers.length})',
+                'Platform Prices & Stock (${sortedOffers.length})',
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
               ),
               const Spacer(),
@@ -598,36 +571,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 directSearchOnly: isDirectOnly,
               );
             }),
-          if (extraPlatforms.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            const Text(
-              'Check More Stores Directly',
-              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: extraPlatforms.map((platform) {
-                return ActionChip(
-                  avatar: PlatformBadge(
-                    platform: platform,
-                    size: 22,
-                    showLightning: false,
-                  ),
-                  label: Text(platform.shortName),
-                  onPressed: () => openStoreUrl(
-                    context,
-                    platform.buildSearchUrl(
-                      product.title,
-                      pinCode: state.pinCode.pinCode,
-                    ),
-                    platform.name,
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
         ],
       ),
     );
@@ -653,16 +596,13 @@ class _WinnerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => openStoreUrl(context, offer.url, offer.platform.name),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: softBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.45)),
-        ),
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: softBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -698,7 +638,6 @@ class _WinnerCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

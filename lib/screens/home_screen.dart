@@ -116,8 +116,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(width: 5),
                                 Text(
                                   state.hasLiveApiKey
-                                      ? 'Live Google Shopping IN'
-                                      : 'Smart Demo + Live Store Links',
+                                      ? 'Live Price & Stock'
+                                      : 'Smart Demo · Price & Stock',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -294,16 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 itemBuilder: (context, index) {
                   final item = state.quickMatrix[index];
                   return InkWell(
-                    onTap: () => openStoreUrl(
-                      context,
-                      item.platform.buildSearchUrl(
-                        _searchController.text.isNotEmpty
-                            ? _searchController.text
-                            : 'daily essentials',
-                        pinCode: state.pinCode.pinCode,
-                      ),
-                      item.platform.name,
-                    ),
+                    onTap: () => showPinCodeSheet(context),
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
                       width: 112,
