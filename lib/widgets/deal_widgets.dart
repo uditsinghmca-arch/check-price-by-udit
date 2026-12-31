@@ -573,6 +573,53 @@ class OfferCard extends StatelessWidget {
                               ),
                           ],
                         ),
+                        const SizedBox(height: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: !available
+                                ? (isDark ? const Color(0xFF2B1C1C) : AppColors.dangerSoft)
+                                : (offer.explicitStockKnown
+                                    ? (isDark ? const Color(0xFF1A3A32) : AppColors.primarySoft)
+                                    : (isDark ? const Color(0xFF222E2B) : AppColors.lightBg)),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                !available
+                                    ? Icons.cancel_outlined
+                                    : (offer.explicitStockKnown
+                                        ? Icons.check_circle_rounded
+                                        : Icons.location_searching_rounded),
+                                size: 12,
+                                color: !available
+                                    ? AppColors.danger
+                                    : (offer.explicitStockKnown
+                                        ? AppColors.primary
+                                        : (isDark ? AppColors.darkSubtext : AppColors.lightSubtext)),
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  offer.availabilityBadgeText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: !available
+                                        ? AppColors.danger
+                                        : (offer.explicitStockKnown
+                                            ? (isDark ? const Color(0xFF69E2C4) : AppColors.primaryDark)
+                                            : (isDark ? AppColors.darkSubtext : AppColors.lightSubtext)),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -591,12 +638,34 @@ class OfferCard extends StatelessWidget {
                         if (offer.mrp > offer.price)
                           Text(
                             '${formatInr(offer.mrp)} (${offer.discountPercent}% off)',
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 11,
                               color: AppColors.primary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                      ],
+                    )
+                  else if (!directSearchOnly && !available && offer.price > 0)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          formatInr(offer.price),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? AppColors.darkSubtext : AppColors.lightSubtext,
+                          ),
+                        ),
+                        const Text(
+                          'Unavailable',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.danger,
+                          ),
+                        ),
                       ],
                     ),
                 ],

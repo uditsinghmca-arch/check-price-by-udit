@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:deal_pulse/data/platforms_and_pincodes.dart';
 import 'package:deal_pulse/main.dart';
 import 'package:deal_pulse/services/price_service.dart';
@@ -5,6 +7,8 @@ import 'package:deal_pulse/services/storage_service.dart';
 import 'package:deal_pulse/state/app_state.dart';
 import 'package:deal_pulse/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -49,6 +53,73 @@ void main() {
       expect(blinkit.$3, isTrue);
       expect(blinkit.$2, 'blinkit.com');
       expect(blinkit.$1, 'amul taaza toned milk');
+
+      // Mohali / Chandigarh 160xxx coordinates resolve cleanly
+      final mohali = IndianPinCodes.offlineLookup('160059');
+      final coords = IndianPinCodes.coordsForPin(mohali);
+      expect(coords.$1, closeTo(30.7, 0.2));
+      expect(coords.$2, closeTo(76.7, 0.2));
+    });
+
+    test('QuickCommerceAPI returns live prices, stock count, and out-of-stock state', () async {
+      final mockClient = MockClient((req) async {
+        final platform = req.url.queryParameters['platform'];
+        if (platform == 'Amazon') {
+          return http.Response(
+            jsonEncode({
+              'status': 'success',
+              'credits_remaining': 95,
+              'data': {
+                'products': [
+                  {
+                    'name': 'OnePlus Nord 6 5G',
+                    'brand': 'OnePlus',
+                    'mrp': 34999,
+                    'offer_price': 29999,
+                    'available': true,
+                    'inventory': 4,
+                    'rating': 4.5,
+                    'deeplink': 'https://www.amazon.in/dp/TEST',
+                  },
+                ],
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'status': 'success',
+            'data': {
+              'products': [
+                {
+                  'name': 'OnePlus Nord 6 5G',
+                  'mrp': 34999,
+                  'offer_price': 31999,
+                  'available': false,
+                },
+              ],
+            },
+          }),
+          200,
+        );
+      });
+      final service = PriceService(client: mockClient);
+      final outcome = await service.search(
+        rawInput: 'Nord 6',
+        pinInfo: IndianPinCodes.offlineLookup('160059'),
+        serpApiKey: '',
+        quickCommerceApiKey: 'test-key',
+      );
+      expect(outcome.isLive, isTrue);
+      final deal = outcome.products.first;
+      final amazonOffer = deal.offers.firstWhere((o) => o.platform.id == 'amazon');
+      expect(amazonOffer.price, 29999);
+      expect(amazonOffer.inStock, isTrue);
+      expect(amazonOffer.availabilityBadgeText, 'In Stock · Only 4 left');
+      final otherOffer = deal.offers.firstWhere((o) => o.platform.id != 'amazon');
+      expect(otherOffer.inStock, isFalse);
+      expect(otherOffer.availabilityBadgeText, 'Out of Stock');
     });
   });
 

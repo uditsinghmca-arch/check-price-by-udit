@@ -184,8 +184,74 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          MediaQuery.paddingOf(context).bottom + 32,
+        ),
         children: [
+          if (isDirectOnly) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF2B2416) : AppColors.quickSoft,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.quickAccent.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.bolt_rounded, color: AppColors.quickAccent, size: 18),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Turn on Live ₹ Prices & Stock Availability',
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    state.hasLiveApiKey
+                        ? 'No live API match was returned for "${product.title}" at PIN ${state.pinCode.pinCode}. Try adding the brand name (e.g. "OnePlus ${product.title}").'
+                        : 'Right now you are seeing store links & PIN ${state.pinCode.pinCode} serviceability. Connect a free QuickCommerceAPI (100 credits) or SerpApi key in Settings to fetch real prices & exact stock counts right inside this app.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.35,
+                      color: isDark ? AppColors.darkText : AppColors.lightText,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    onPressed: () {
+                      state.setTab(3);
+                      Navigator.of(context).pop();
+                    },
+                    icon: const Icon(Icons.key_rounded, size: 16),
+                    label: Text(
+                      state.hasLiveApiKey
+                          ? 'Manage Live Price APIs'
+                          : 'Connect Free Live Price API →',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.quickAccent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),

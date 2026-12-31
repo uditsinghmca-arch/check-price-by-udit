@@ -48,6 +48,7 @@ class StorePlatform {
     this.handlingFee = 0,
     this.supportsTier2 = true,
     this.supportsTier3 = false,
+    this.quickCommerceApiName,
   });
 
   final String id;
@@ -65,6 +66,7 @@ class StorePlatform {
   final int handlingFee;
   final bool supportsTier2;
   final bool supportsTier3;
+  final String? quickCommerceApiName;
 
   bool get isQuick => type == PlatformType.quickDelivery;
 
@@ -86,6 +88,8 @@ class PinCodeInfo {
     required this.state,
     required this.zoneTier,
     this.fromLiveApi = false,
+    this.lat,
+    this.lon,
   });
 
   final String pinCode;
@@ -94,6 +98,8 @@ class PinCodeInfo {
   final String state;
   final ZoneTier zoneTier;
   final bool fromLiveApi;
+  final double? lat;
+  final double? lon;
 
   String get shortLabel => '$pinCode · $city';
 
@@ -114,6 +120,8 @@ class PinCodeInfo {
         'state': state,
         'zoneTier': zoneTier.name,
         'fromLiveApi': fromLiveApi,
+        if (lat != null) 'lat': lat,
+        if (lon != null) 'lon': lon,
       };
 
   factory PinCodeInfo.fromJson(Map<String, dynamic> json) {
@@ -129,6 +137,8 @@ class PinCodeInfo {
       state: json['state'] as String? ?? 'Maharashtra',
       zoneTier: tier,
       fromLiveApi: json['fromLiveApi'] as bool? ?? false,
+      lat: (json['lat'] as num?)?.toDouble(),
+      lon: (json['lon'] as num?)?.toDouble(),
     );
   }
 }
@@ -179,6 +189,8 @@ class PlatformOffer {
     this.distanceKm,
     this.sellerName,
     this.isLivePrice = false,
+    this.inventoryCount,
+    this.explicitStockKnown = false,
   });
 
   final StorePlatform platform;
@@ -199,6 +211,8 @@ class PlatformOffer {
   final double? distanceKm;
   final String? sellerName;
   final bool isLivePrice;
+  final int? inventoryCount;
+  final bool explicitStockKnown;
 
   double get effectivePrice => price + deliveryFee + handlingFee;
 
@@ -212,6 +226,18 @@ class PlatformOffer {
   bool get isAvailable => inStock && isServiceableAtPin;
 
   bool get isQuickDelivery => platform.isQuick;
+
+  String get availabilityBadgeText {
+    if (!isServiceableAtPin) return 'Not available at PIN';
+    if (explicitStockKnown && !inStock) return 'Out of Stock';
+    if (inventoryCount != null && inventoryCount! > 0) {
+      return inventoryCount! <= 5
+          ? 'In Stock · Only $inventoryCount left'
+          : 'In Stock ($inventoryCount left)';
+    }
+    if (explicitStockKnown && inStock) return 'In Stock';
+    return platform.isQuick ? 'Hub active · Check stock' : 'Ships pan-India';
+  }
 }
 
 class ProductDeal {

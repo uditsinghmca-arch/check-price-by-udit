@@ -8,6 +8,7 @@ import '../models/models.dart';
 class StorageService {
   static const _kPinCode = 'cpbu_pin_code';
   static const _kSerpApiKey = 'cpbu_serp_api_key';
+  static const _kQuickCommerceKey = 'cpbu_quick_commerce_key';
   static const _kWishlist = 'cpbu_wishlist_ids';
   static const _kAlerts = 'cpbu_price_alerts';
   static const _kRecentSearches = 'cpbu_recent_searches';
@@ -39,6 +40,12 @@ class StorageService {
 
   Future<void> saveSerpApiKey(String key) async {
     await _prefs?.setString(_kSerpApiKey, key.trim());
+  }
+
+  String loadQuickCommerceKey() => _prefs?.getString(_kQuickCommerceKey) ?? '';
+
+  Future<void> saveQuickCommerceKey(String key) async {
+    await _prefs?.setString(_kQuickCommerceKey, key.trim());
   }
 
   List<String> loadWishlistIds() =>

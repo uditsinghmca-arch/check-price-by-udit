@@ -13,44 +13,98 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _keyController = TextEditingController();
-  bool _obscureKey = true;
-  bool _testingKey = false;
+  final _qcKeyController = TextEditingController();
+  final _serpKeyController = TextEditingController();
+  bool _obscureQc = true;
+  bool _obscureSerp = true;
+  bool _testingQc = false;
+  bool _testingSerp = false;
   bool _hydrated = false;
 
   @override
   void dispose() {
-    _keyController.dispose();
+    _qcKeyController.dispose();
+    _serpKeyController.dispose();
     super.dispose();
   }
 
-  Future<void> _saveKey(AppState state) async {
-    await state.saveSerpApiKey(_keyController.text);
+  Future<void> _saveQcKey(AppState state) async {
+    await state.saveQuickCommerceKey(_qcKeyController.text);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          _keyController.text.trim().isEmpty
-              ? 'Cleared SerpApi key — using smart catalog & live store links'
-              : 'Saved SerpApi key for live Google Shopping India prices',
+          _qcKeyController.text.trim().isEmpty
+              ? 'Cleared QuickCommerceAPI key'
+              : 'Saved QuickCommerceAPI key — live prices & stock enabled!',
         ),
         behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
-  Future<void> _testKey(AppState state) async {
-    final key = _keyController.text.trim();
+  Future<void> _testQcKey(AppState state) async {
+    final key = _qcKeyController.text.trim();
     if (key.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Paste your SerpApi key first to test live connection.'),
+          content: Text('Paste your QuickCommerceAPI key first.'),
           behavior: SnackBarBehavior.floating,
         ),
       );
       return;
     }
-    setState(() => _testingKey = true);
+    setState(() => _testingQc = true);
+    try {
+      final (ok, msg) = await state.testQuickCommerceKey(key);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      if (ok) await state.saveQuickCommerceKey(key);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Connection failed while validating QuickCommerceAPI key.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _testingQc = false);
+    }
+  }
+
+  Future<void> _saveSerpKey(AppState state) async {
+    await state.saveSerpApiKey(_serpKeyController.text);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _serpKeyController.text.trim().isEmpty
+              ? 'Cleared SerpApi key'
+              : 'Saved SerpApi key — live Google Shopping IN enabled!',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _testSerpKey(AppState state) async {
+    final key = _serpKeyController.text.trim();
+    if (key.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Paste your SerpApi key first to test connection.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    setState(() => _testingSerp = true);
     try {
       final ok = await state.testSerpApiKey(key);
       if (!mounted) return;
@@ -58,12 +112,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SnackBar(
           content: Text(
             ok
-                ? 'SerpApi key verified! Live shopping search is ready.'
-                : 'Could not verify key. Check the key or network connection.',
+                ? 'SerpApi key verified! Live Google Shopping IN is ready.'
+                : 'Could not verify SerpApi key. Check key or quota.',
           ),
           behavior: SnackBarBehavior.floating,
         ),
       );
+      if (ok) await state.saveSerpApiKey(key);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -73,7 +128,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _testingKey = false);
+      if (mounted) setState(() => _testingSerp = false);
     }
   }
 
@@ -83,14 +138,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (!_hydrated) {
       _hydrated = true;
-      _keyController.text = state.serpApiKey;
+      _qcKeyController.text = state.quickCommerceApiKey;
+      _serpKeyController.text = state.serpApiKey;
     }
     final matrix = state.quickMatrix;
 
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          MediaQuery.paddingOf(context).bottom + 28,
+        ),
         children: [
           const Text(
             'Settings & Delivery Hub',
@@ -207,7 +268,115 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          // SerpApi Live Price API Configuration
+          // Provider 1: QuickCommerceAPI (real quick-commerce + marketplace prices & stock!)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.bolt_rounded, color: AppColors.quickAccent),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Live Quick-Commerce & Store API',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: state.hasQuickCommerceKey
+                              ? AppColors.primarySoft
+                              : AppColors.quickSoft,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          state.hasQuickCommerceKey ? 'LIVE' : 'RECOMMENDED',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            color: state.hasQuickCommerceKey
+                                ? AppColors.primaryDark
+                                : AppColors.quickAccent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'QuickCommerceAPI gives live ₹ prices, exact stock counts & availability across Blinkit, Zepto, Instamart, BigBasket, JioMart, Flipkart Minutes, Amazon.in, Flipkart & Croma. Free 100 credits on signup.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? AppColors.darkSubtext : AppColors.lightSubtext,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: () => openStoreUrl(
+                      context,
+                      'https://quickcommerceapi.com/auth/signup',
+                      'QuickCommerceAPI',
+                    ),
+                    child: const Text(
+                      'Get free API key at quickcommerceapi.com →',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _qcKeyController,
+                    obscureText: _obscureQc,
+                    decoration: InputDecoration(
+                      labelText: 'QuickCommerceAPI Key',
+                      hintText: 'Paste X-API-Key here',
+                      prefixIcon: const Icon(Icons.key_rounded),
+                      suffixIcon: IconButton(
+                        onPressed: () => setState(() => _obscureQc = !_obscureQc),
+                        icon: Icon(
+                          _obscureQc ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _testingQc ? null : () => _testQcKey(state),
+                          child: _testingQc
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Text('Test Key'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => _saveQcKey(state),
+                          child: const Text('Save Key'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Provider 2: SerpApi Google Shopping India
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -220,26 +389,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
-                          'Live Price API (SerpApi)',
+                          'Google Shopping IN (SerpApi)',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: state.hasLiveApiKey
+                          color: state.hasSerpApiKey
                               ? AppColors.primarySoft
-                              : AppColors.quickSoft,
+                              : (isDark ? const Color(0xFF222E2B) : AppColors.lightBg),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          state.hasLiveApiKey ? 'LIVE' : 'FALLBACK',
+                          state.hasSerpApiKey ? 'LIVE' : 'OPTIONAL',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
-                            color: state.hasLiveApiKey
+                            color: state.hasSerpApiKey
                                 ? AppColors.primaryDark
-                                : AppColors.quickAccent,
+                                : (isDark ? AppColors.darkSubtext : AppColors.lightSubtext),
                           ),
                         ),
                       ),
@@ -247,25 +416,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Connect a SerpApi key to fetch live Google Shopping India prices across Amazon, Flipkart, Croma, Myntra & more. Without a key, Check Price by Udit uses the smart catalog + direct store links.',
+                    '1 credit searches ALL Indian online stores at once (Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ & more) including phones like OnePlus Nord 6.',
                     style: TextStyle(
                       fontSize: 12,
                       color: isDark ? AppColors.darkSubtext : AppColors.lightSubtext,
                       height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: () => openStoreUrl(
+                      context,
+                      'https://serpapi.com/users/sign_up',
+                      'SerpApi',
+                    ),
+                    child: const Text(
+                      'Get free API key at serpapi.com →',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   TextField(
-                    controller: _keyController,
-                    obscureText: _obscureKey,
+                    controller: _serpKeyController,
+                    obscureText: _obscureSerp,
                     decoration: InputDecoration(
                       labelText: 'SerpApi API Key',
                       hintText: 'Paste key from serpapi.com',
                       prefixIcon: const Icon(Icons.key_rounded),
                       suffixIcon: IconButton(
-                        onPressed: () => setState(() => _obscureKey = !_obscureKey),
+                        onPressed: () => setState(() => _obscureSerp = !_obscureSerp),
                         icon: Icon(
-                          _obscureKey ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          _obscureSerp ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                         ),
                       ),
                     ),
@@ -275,8 +460,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _testingKey ? null : () => _testKey(state),
-                          child: _testingKey
+                          onPressed: _testingSerp ? null : () => _testSerpKey(state),
+                          child: _testingSerp
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
@@ -288,7 +473,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton(
-                          onPressed: () => _saveKey(state),
+                          onPressed: () => _saveSerpKey(state),
                           child: const Text('Save Key'),
                         ),
                       ),
@@ -344,7 +529,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          // About
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -363,7 +547,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Version 1.0.0 · India Price & Quick-Delivery Comparator\nCompares Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Blinkit, Zepto, Swiggy Instamart, Flipkart Minutes, BigBasket Now, JioMart Quick & Amazon Fresh.',
+                    'Version 1.1.0 · Live Price & Quick-Delivery Comparator for India\nSupports QuickCommerceAPI + SerpApi Google Shopping (IN) across Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Blinkit, Zepto, Swiggy Instamart, Flipkart Minutes, BigBasket Now, JioMart Quick & Amazon Fresh.',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.4,

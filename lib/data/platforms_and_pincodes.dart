@@ -19,6 +19,7 @@ class StorePlatforms {
     handlingFee: 5,
     supportsTier2: true,
     supportsTier3: false,
+    quickCommerceApiName: 'BlinkIt',
   );
 
   static const StorePlatform zepto = StorePlatform(
@@ -37,6 +38,7 @@ class StorePlatforms {
     handlingFee: 4,
     supportsTier2: true,
     supportsTier3: false,
+    quickCommerceApiName: 'Zepto',
   );
 
   static const StorePlatform instamart = StorePlatform(
@@ -55,6 +57,7 @@ class StorePlatforms {
     handlingFee: 6,
     supportsTier2: true,
     supportsTier3: false,
+    quickCommerceApiName: 'Swiggy',
   );
 
   static const StorePlatform flipkartMinutes = StorePlatform(
@@ -73,6 +76,7 @@ class StorePlatforms {
     handlingFee: 5,
     supportsTier2: false,
     supportsTier3: false,
+    quickCommerceApiName: 'Minutes',
   );
 
   static const StorePlatform bbnow = StorePlatform(
@@ -91,6 +95,7 @@ class StorePlatforms {
     handlingFee: 5,
     supportsTier2: true,
     supportsTier3: false,
+    quickCommerceApiName: 'BigBasket',
   );
 
   static const StorePlatform jiomartQuick = StorePlatform(
@@ -109,6 +114,7 @@ class StorePlatforms {
     handlingFee: 3,
     supportsTier2: true,
     supportsTier3: true,
+    quickCommerceApiName: 'JioMart',
   );
 
   static const StorePlatform amazonFresh = StorePlatform(
@@ -127,6 +133,7 @@ class StorePlatforms {
     handlingFee: 0,
     supportsTier2: true,
     supportsTier3: false,
+    quickCommerceApiName: 'Amazon',
   );
 
   static const StorePlatform amazon = StorePlatform(
@@ -144,6 +151,7 @@ class StorePlatforms {
     baseDeliveryFee: 40,
     supportsTier2: true,
     supportsTier3: true,
+    quickCommerceApiName: 'Amazon',
   );
 
   static const StorePlatform flipkart = StorePlatform(
@@ -161,6 +169,7 @@ class StorePlatforms {
     baseDeliveryFee: 40,
     supportsTier2: true,
     supportsTier3: true,
+    quickCommerceApiName: 'Flipkart',
   );
 
   static const StorePlatform croma = StorePlatform(
@@ -178,6 +187,7 @@ class StorePlatforms {
     baseDeliveryFee: 0,
     supportsTier2: true,
     supportsTier3: false,
+    quickCommerceApiName: 'Croma',
   );
 
   static const StorePlatform relianceDigital = StorePlatform(
@@ -195,6 +205,7 @@ class StorePlatforms {
     baseDeliveryFee: 0,
     supportsTier2: true,
     supportsTier3: false,
+    quickCommerceApiName: 'RelianceDigital',
   );
 
   static const StorePlatform myntra = StorePlatform(
@@ -212,6 +223,7 @@ class StorePlatforms {
     baseDeliveryFee: 49,
     supportsTier2: true,
     supportsTier3: true,
+    quickCommerceApiName: 'Myntra',
   );
 
   static const StorePlatform ajio = StorePlatform(
@@ -229,6 +241,7 @@ class StorePlatforms {
     baseDeliveryFee: 49,
     supportsTier2: true,
     supportsTier3: true,
+    quickCommerceApiName: 'AJIO',
   );
 
   static const StorePlatform tataCliq = StorePlatform(
@@ -246,6 +259,7 @@ class StorePlatforms {
     baseDeliveryFee: 49,
     supportsTier2: true,
     supportsTier3: true,
+    quickCommerceApiName: 'TataCliq',
   );
 
   static const List<StorePlatform> quickPlatforms = [
@@ -640,6 +654,57 @@ class IndianPinCodes {
     return StorePlatforms.quickPlatforms
         .map((p) => evaluateQuickServiceability(platform: p, pinInfo: pinInfo))
         .toList();
+  }
+
+  /// Resolves approximate coordinates for live hyperlocal quick-commerce APIs.
+  static (double, double) coordsForPin(PinCodeInfo pinInfo) {
+    if (pinInfo.lat != null && pinInfo.lon != null) {
+      return (pinInfo.lat!, pinInfo.lon!);
+    }
+    final pin = pinInfo.pinCode;
+    final prefix3 = pin.length >= 3 ? pin.substring(0, 3) : pin;
+    final prefix2 = pin.length >= 2 ? pin.substring(0, 2) : pin;
+    final exactPrefix = switch (prefix3) {
+      '400' => (19.0760, 72.8777), // Mumbai
+      '401' => (19.2813, 72.8562), // Thane / Mira
+      '411' => (18.5204, 73.8567), // Pune
+      '560' => (12.9352, 77.6245), // Bengaluru
+      '110' => (28.6139, 77.2090), // New Delhi
+      '122' => (28.4595, 77.0266), // Gurugram
+      '201' => (28.5355, 77.3910), // Noida
+      '160' => (30.7046, 76.7179), // Chandigarh / Mohali
+      '500' => (17.3850, 78.4867), // Hyderabad
+      '600' => (13.0827, 80.2707), // Chennai
+      '700' => (22.5726, 88.3639), // Kolkata
+      '302' => (26.9124, 75.7873), // Jaipur
+      '380' => (23.0225, 72.5714), // Ahmedabad
+      '226' => (26.8467, 80.9462), // Lucknow
+      '452' => (22.7196, 75.8577), // Indore
+      '682' => (9.9312, 76.2673),  // Kochi
+      '175' => (32.2396, 77.1887), // Manali
+      '141' => (30.9010, 75.8573), // Ludhiana
+      '143' => (31.6340, 74.8723), // Amritsar
+      '440' => (21.1458, 79.0882), // Nagpur
+      '395' => (21.1702, 72.8311), // Surat
+      _ => null,
+    };
+    if (exactPrefix != null) return exactPrefix;
+    return switch (prefix2) {
+      '11' => (28.6139, 77.2090),
+      '12' || '13' => (28.4595, 77.0266),
+      '14' || '15' || '16' => (30.7333, 76.7794),
+      '20' || '22' => (26.8467, 80.9462),
+      '30' || '31' || '32' => (26.9124, 75.7873),
+      '38' || '39' => (23.0225, 72.5714),
+      '40' || '41' || '44' => (19.0760, 72.8777),
+      '45' || '46' => (22.7196, 75.8577),
+      '50' => (17.3850, 78.4867),
+      '56' || '57' => (12.9716, 77.5946),
+      '60' || '62' || '64' => (13.0827, 80.2707),
+      '67' || '68' || '69' => (9.9312, 76.2673),
+      '70' || '71' => (22.5726, 88.3639),
+      _ => (28.6139, 77.2090),
+    };
   }
 
   static int _stableHash(String input) {

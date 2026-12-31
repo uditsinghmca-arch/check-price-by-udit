@@ -21,6 +21,7 @@ class AppState extends ChangeNotifier {
 
   late PinCodeInfo _pinCode;
   late String _serpApiKey;
+  late String _quickCommerceApiKey;
   late List<String> _wishlistIds;
   late List<PriceAlert> _alerts;
   late List<String> _recentSearches;
@@ -38,7 +39,10 @@ class AppState extends ChangeNotifier {
 
   PinCodeInfo get pinCode => _pinCode;
   String get serpApiKey => _serpApiKey;
-  bool get hasLiveApiKey => _serpApiKey.trim().isNotEmpty;
+  String get quickCommerceApiKey => _quickCommerceApiKey;
+  bool get hasSerpApiKey => _serpApiKey.trim().isNotEmpty;
+  bool get hasQuickCommerceKey => _quickCommerceApiKey.trim().isNotEmpty;
+  bool get hasLiveApiKey => hasSerpApiKey || hasQuickCommerceKey;
   List<String> get wishlistIds => List.unmodifiable(_wishlistIds);
   List<PriceAlert> get alerts => List.unmodifiable(_alerts);
   List<String> get recentSearches => List.unmodifiable(_recentSearches);
@@ -79,6 +83,7 @@ class AppState extends ChangeNotifier {
   void hydrate() {
     _pinCode = storage.loadPinCode();
     _serpApiKey = storage.loadSerpApiKey();
+    _quickCommerceApiKey = storage.loadQuickCommerceKey();
     _wishlistIds = storage.loadWishlistIds();
     _alerts = storage.loadAlerts();
     _recentSearches = storage.loadRecentSearches();
@@ -135,6 +140,7 @@ class AppState extends ChangeNotifier {
           rawInput: _searchQuery,
           pinInfo: _pinCode,
           serpApiKey: _serpApiKey,
+          quickCommerceApiKey: _quickCommerceApiKey,
         );
       }
       return info;
@@ -155,12 +161,16 @@ class AppState extends ChangeNotifier {
         rawInput: _searchQuery,
         pinInfo: _pinCode,
         serpApiKey: _serpApiKey,
+        quickCommerceApiKey: _quickCommerceApiKey,
       );
     }
     notifyListeners();
   }
 
-  Future<SearchOutcome> runSearch(String rawInput, {bool switchToCompare = false}) async {
+  Future<SearchOutcome> runSearch(
+    String rawInput, {
+    bool switchToCompare = false,
+  }) async {
     final trimmed = rawInput.trim();
     _searchQuery = trimmed;
     if (switchToCompare) _activeTab = 1;
@@ -172,6 +182,7 @@ class AppState extends ChangeNotifier {
         rawInput: trimmed,
         pinInfo: _pinCode,
         serpApiKey: _serpApiKey,
+        quickCommerceApiKey: _quickCommerceApiKey,
       );
       _lastSearch = outcome;
       if (outcome.resolvedQuery.isNotEmpty) {
@@ -266,7 +277,16 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> saveQuickCommerceKey(String key) async {
+    _quickCommerceApiKey = key.trim();
+    await storage.saveQuickCommerceKey(_quickCommerceApiKey);
+    notifyListeners();
+  }
+
   Future<bool> testSerpApiKey(String key) => _priceService.testSerpApiKey(key);
+
+  Future<(bool, String)> testQuickCommerceKey(String key) =>
+      _priceService.testQuickCommerceKey(key, _pinCode);
 
   Future<void> setIncludeDeliveryFees(bool value) async {
     _includeDeliveryFees = value;
