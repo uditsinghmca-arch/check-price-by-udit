@@ -40,15 +40,15 @@ jobs:
           name: Check-Price-by-Udit-ios-unsigned-ipa
           path: Check-Price-by-Udit-ios-unsigned.ipa
 
-      - name: Attach IPA to v1.2.0 GitHub Release
+      - name: Attach IPA to v1.3.0 GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.2.0 >/dev/null 2>&1; then
-            gh release upload v1.2.0 Check-Price-by-Udit-ios-unsigned.ipa --clobber
+          if gh release view v1.3.0 >/dev/null 2>&1; then
+            gh release upload v1.3.0 Check-Price-by-Udit-ios-unsigned.ipa --clobber
           else
-            gh release create v1.2.0 Check-Price-by-Udit-ios-unsigned.ipa \
-              --title "Check Price by Udit v1.2.0" \
+            gh release create v1.3.0 Check-Price-by-Udit-ios-unsigned.ipa \
+              --title "Check Price by Udit v1.3.0" \
               --notes "Android APK and unsigned iOS IPA builds for Check Price by Udit."
           fi
 
@@ -85,14 +85,14 @@ jobs:
           name: Check-Price-by-Udit-android-apk
           path: Check-Price-by-Udit-android.apk
 
-      - name: Attach APK to v1.2.0 GitHub Release
+      - name: Attach APK to v1.3.0 GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.2.0 >/dev/null 2>&1; then
-            gh release upload v1.2.0 Check-Price-by-Udit-android.apk --clobber
+          if gh release view v1.3.0 >/dev/null 2>&1; then
+            gh release upload v1.3.0 Check-Price-by-Udit-android.apk --clobber
           else
-            gh release create v1.2.0 Check-Price-by-Udit-android.apk \
-              --title "Check Price by Udit v1.2.0" \
+            gh release create v1.3.0 Check-Price-by-Udit-android.apk \
+              --title "Check Price by Udit v1.3.0" \
               --notes "Android APK and unsigned iOS IPA builds for Check Price by Udit."
           fi

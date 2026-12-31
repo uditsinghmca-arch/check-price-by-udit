@@ -537,7 +537,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.price_check_rounded, color: AppColors.primary),
+                      Icon(Icons.currency_rupee_rounded, color: AppColors.primary),
                       SizedBox(width: 8),
                       Text(
                         'Check Price by Udit',
@@ -547,7 +547,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Version 1.2.0 · Pure Price & Stock Comparator for India\nSupports QuickCommerceAPI + SerpApi Google Shopping (IN) across Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Blinkit, Zepto, Swiggy Instamart, Flipkart Minutes, BigBasket Now, JioMart Quick & Amazon Fresh.',
+                    'Version 1.3.0 · Pure Price & Stock Comparator for India\nSupports QuickCommerceAPI + SerpApi Google Shopping (IN) across Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Blinkit, Zepto, Swiggy Instamart, Flipkart Minutes, BigBasket Now, JioMart Quick & Amazon Fresh.',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.4,

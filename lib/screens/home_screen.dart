@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           borderRadius: BorderRadius.circular(13),
                         ),
                         child: const Icon(
-                          Icons.price_check_rounded,
+                          Icons.currency_rupee_rounded,
                           color: Colors.white,
                           size: 24,
                         ),
